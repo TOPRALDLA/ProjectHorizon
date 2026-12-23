@@ -1,0 +1,7 @@
+/build/
+/work/
+/outputs/
+*.o
+*.d
+*.iso
+*.log

@@ -1,35 +1,73 @@
-# TopraksThingsOS
+<div align="center">
 
-TTOS is an independent Unix-like operating system built from scratch. It targets
-x86_64 and uses a freestanding C kernel with assembly for the initial CPU
-transition. GRUB 2 loads the kernel using Multiboot2 on UEFI firmware.
+# TTOS
 
-## Current scope
+**TopraksThingsOS**
 
-The initial implementation contains a Multiboot2 entry, a transition to long
-mode, a temporary identity mapping, a kernel stack, and COM1 serial output.
-The kernel prints its identification and halts with interrupts disabled.
-UEFI boot verification is tracked in the changelog. There is no scheduler,
-filesystem, userspace, networking, or desktop yet.
+An independent Unix-like operating system built from scratch.
 
-## Build
+`x86_64` · `C / Assembly` · `GRUB 2 / Multiboot2` · `UEFI`
 
-Use a Linux environment with an x86_64-elf cross compiler, GNU Make, GRUB
-EFI utilities, xorriso, Node.js, QEMU, and matching OVMF firmware files.
-See [build instructions](docs/BUILD.md) for setup and commands.
+</div>
+
+---
+
+## Overview
+
+TTOS is an experimental, monolithic operating system for x86_64. Its
+freestanding kernel starts through GRUB 2, transitions to 64-bit long mode,
+and writes its identification to the COM1 serial port.
+
+The project is at **First Boot**, the `v0.1.0-alpha.1` development milestone.
+The kernel halts after printing its identification. Interrupt handling,
+memory allocation, scheduling, filesystems, and userspace are planned.
+
+## Implemented
+
+- Multiboot2 entry and 32-bit to 64-bit transition
+- Initial GDT, temporary identity mapping, and kernel stack
+- Freestanding C kernel and polled COM1 serial output
+- ELF structure checks and a QEMU UEFI serial boot test
+
+QEMU UEFI boot was verified using EDK II firmware and a separately assembled
+GRUB EFI test ISO. The Linux `grub-mkrescue` path remains unverified.
+See the [changelog](CHANGELOG.md) for test details.
+
+## Build and run
+
+Use Linux or WSL with an `x86_64-elf` GCC toolchain, GNU Make, GRUB EFI
+utilities and modules, xorriso, Node.js, QEMU, and OVMF. Setup and firmware
+paths are documented in the [build guide](docs/BUILD.md).
 
 ```sh
-make
-make check-elf
-make iso
-make boot-test
-make run
+make             # Build the kernel
+make check-elf   # Check the ELF and Multiboot2 header
+make iso         # Build the GRUB EFI ISO
+make boot-test   # Verify serial output in QEMU with UEFI
+make run         # Run with serial output in the terminal
 ```
 
-The kernel and ISO are generated under `build/` and are excluded from Git.
-See [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), and
-[changelog](CHANGELOG.md) for the design and current progress.
+Generated files are placed in `build/` and excluded from Git.
+
+## Project layout
+
+```text
+boot/grub/          GRUB configuration
+kernel/             Kernel entry and x86_64 serial driver
+include/ttos/       Kernel headers
+linker/             ELF linker script
+scripts/            ISO and QEMU tooling
+tests/              ELF validation
+docs/               Build and subsystem documentation
+```
+
+## Documentation
+
+- [Architecture](ARCHITECTURE.md) — boot path and current limitations
+- [Roadmap](ROADMAP.md) — planned milestones
+- [Changelog](CHANGELOG.md) — changes and verification results
+- [Contributing](CONTRIBUTING.md) — development workflow
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+TTOS is licensed under the [Apache License 2.0](LICENSE).

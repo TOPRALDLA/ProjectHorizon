@@ -5,6 +5,14 @@ header_start:
     .long 0
     .long header_end - header_start
     .long -(0xe85250d6 + (header_end - header_start))
+    /* İsteğe bağlı framebuffer isteği; çözünürlüğü GRUB seçer. */
+    .short 5
+    .short 1
+    .long 20
+    .long 0
+    .long 0
+    .long 32
+    .balign 8
     .short 0
     .short 0
     .long 8
@@ -32,18 +40,24 @@ multiboot_entry:
     test $(1 << 29), %edx
     jz boot_halt
 
-    /* Map the first GiB using 2 MiB pages for the transition. */
+    /* Geçiş için ilk 4 GiB, 2 MiB sayfalarla birebir eşlenir. */
     mov $boot_pdpt, %eax
     or $3, %eax
     mov %eax, boot_pml4
     movl $0, boot_pml4 + 4
     mov $boot_pd, %eax
     or $3, %eax
-    mov %eax, boot_pdpt
-    movl $0, boot_pdpt + 4
+    mov $boot_pdpt, %edi
+    mov $4, %ecx
+1:
+    mov %eax, (%edi)
+    movl $0, 4(%edi)
+    add $0x1000, %eax
+    add $8, %edi
+    loop 1b
     mov $boot_pd, %edi
     mov $0x83, %eax
-    mov $512, %ecx
+    mov $2048, %ecx
 1:
     mov %eax, (%edi)
     movl $0, 4(%edi)
@@ -109,7 +123,7 @@ boot_pml4:
 boot_pdpt:
     .skip 4096
 boot_pd:
-    .skip 4096
+    .skip 16384
 .balign 16
 boot_stack:
     .skip 32768

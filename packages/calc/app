@@ -1,0 +1,5 @@
+name=Hesap Makinesi
+exec=/opt/bin/calc
+icon=calc
+color=e07a3f
+desktop=1

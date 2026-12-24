@@ -1,0 +1,5 @@
+name=tahmin
+version=1.0
+depends=
+title=Sayı Tahmini
+description=Terminalde 1-100 arası sayı bulma oyunu

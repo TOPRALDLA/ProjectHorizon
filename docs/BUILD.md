@@ -2,14 +2,16 @@
 
 ## Requirements
 
-Use a Linux host or a Linux environment such as WSL. Install GNU Make, a
-freestanding x86_64-elf GCC cross toolchain with GNU Binutils, GRUB 2 utilities
-and x86_64 EFI modules, xorriso, Node.js 18 or later, QEMU x86_64, and OVMF.
-On Debian or Ubuntu, the host-side packages include
-`make grub-common grub-efi-amd64-bin xorriso nodejs qemu-system-x86 ovmf`.
-The cross compiler is separate from these packages. The default compiler is
-`x86_64-elf-gcc`. Override `CC` on the make command line if it is installed
-under another name. Clean the build when changing compilers.
+Use a Linux host or a Linux environment such as WSL. On Debian or Ubuntu:
+
+```sh
+sudo apt install make gcc grub-common grub-efi-amd64-bin grub-pc-bin \
+    xorriso mtools nodejs qemu-system-x86 ovmf
+```
+
+`grub-pc-bin` is needed only for BIOS boot. The build uses `x86_64-elf-gcc`
+when it is on the path and the native GCC otherwise. Override `CC` on the make
+command line to choose another compiler, and clean the build when changing it.
 
 ## Commands
 
@@ -18,22 +20,40 @@ under another name. Clean the build when changing compilers.
 | `make` | Build `build/ttos.elf` |
 | `make check-elf` | Check ELF architecture, load segments, entry, and Multiboot2 header |
 | `make iso` | Validate with GRUB and build `build/ttos.iso` |
-| `make boot-test` | Boot with OVMF and check the actual serial output |
-| `make test` | Run the ELF and UEFI boot checks |
-| `make run` | Run QEMU with serial output in the terminal |
+| `make boot-test` | Run all QEMU boot scenarios |
+| `make test` | Run the ELF check and the boot scenarios |
+| `make run` | Run QEMU in a window, with the serial terminal on standard output |
+| `make run-serial` | Run QEMU without a window |
 | `make debug` | Start QEMU paused with its GDB server on port 1234 |
 | `make clean` | Remove generated build files |
 
-The ISO script expects GRUB EFI modules at `/usr/lib/grub/x86_64-efi`.
-Set `GRUB_EFI_DIR`, `GRUB_FILE`, or `GRUB_MKRESCUE` to override locations.
-QEMU automatically uses common Linux OVMF paths. Set `OVMF_CODE` and
-`OVMF_VARS` to matching firmware files when needed. Set `QEMU_BIN` to
-override the emulator executable. Each run uses a temporary copy of the
-firmware variables.
+## Environment variables
+
+- `TTOS_CPUS`: number of CPUs for `make run` (default 4)
+- `TTOS_MEMORY`: QEMU memory size (default 512M)
+- `TTOS_DISK`: disk image for `make run` (default `build/disk.img`)
+- `TTOS_ACCEL=tcg`: use software emulation even when KVM is available
+- `TTOS_TEST_JOBS`: boot scenarios to run at the same time (default 3)
+- `QEMU_BIN`, `OVMF_CODE`, `OVMF_VARS`: override the emulator and firmware
+- `GRUB_FILE`, `GRUB_MKRESCUE`, `GRUB_EFI_DIR`: override GRUB. Setting
+  `GRUB_EFI_DIR` builds a UEFI-only image from that module directory.
+
+## Kernel parameters
+
+Add these to the `multiboot2` line in `boot/grub/grub.cfg`:
+
+- `keymap=tr` or `keymap=us`: keyboard layout
+- `maxcpus=N`: limit the number of processors
+- `text`: start without the desktop
+- `kshell`: start the kernel shell without accounts or the desktop
+- `noapic`: deliver device IRQs through the 8259 PIC
 
 ## Test interpretation
 
-The ELF check validates the image structure. The boot test requires the five
-identification lines from the kernel over serial within 60 seconds. It does
-not test interrupts, memory management, or userspace. Record actual results
-and environment details in the changelog before publishing a release.
+Each scenario boots the ISO, checks the boot log, and types commands into the
+serial terminal. The desktop scenario also creates an account,
+installs a package, restarts, and checks the saved files. Kernel shell scenarios
+run `selftest`, which covers descriptors,
+exceptions, ticks, memory, and locking across CPUs. Two scenarios crash the
+kernel on purpose and check the report. Emulator tests do not prove that the
+kernel works on physical hardware. Record actual results in the changelog.

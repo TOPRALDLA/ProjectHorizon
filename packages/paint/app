@@ -1,0 +1,5 @@
+name=Boya
+exec=/opt/bin/paint
+icon=brush
+color=c25fa8
+desktop=1

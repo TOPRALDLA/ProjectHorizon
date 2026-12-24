@@ -1,0 +1,5 @@
+name=mines
+version=1.0
+depends=
+title=Mayın Tarlası
+description=10x10 mayın tarlası; sağ tık bayrak koyar

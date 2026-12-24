@@ -1,18 +1,27 @@
 # Memory management
 
-## Current state
+## Physical pages
 
-The boot entry creates a temporary identity mapping of the first GiB using
-2 MiB pages. The linker places the kernel at 1 MiB and checks that it fits in
-this range. There is no physical allocator, virtual memory manager, or heap.
+`pmm.c` reads the Multiboot2 memory map and tracks 4 KiB pages in a bitmap.
+Memory below 1 MiB, the kernel image, boot information, and the bitmap are
+reserved. `pmm_alloc` returns contiguous pages or `NULL`; the caller owns them
+until `pmm_free` with the same count. Freeing a free page panics.
 
-## Planned work
+## Page tables
 
-Parse the Multiboot2 memory map and reserve the kernel image, boot information,
-and other occupied regions before making frames available. Track usable frames
-with a physical allocator. Introduce virtual mapping operations and a heap
-after frame allocation is tested. Document ownership and alignment rules for
-each allocation API as it is implemented.
+`paging.c` builds one identity mapping shared by all CPUs. It covers the first
+4 GiB and usable RAM above it with 2 MiB pages, split into 4 KiB pages where
+permissions differ. Kernel text is read-only, only text is executable, and page
+zero is unmapped. Device registers are uncached and the framebuffer is
+write-combining. `paging_ensure` maps firmware tables on demand.
 
-Tests should cover unavailable ranges, overlapping reservations, exhaustion,
-and allocation followed by release.
+## Heap
+
+`heap.c` is a first-fit allocator with 16-byte alignment. Free blocks are
+sorted by address and merged. `kmalloc` may return `NULL`; `kfree` panics on
+pointers that are not live allocations.
+
+## Not implemented
+
+Separate address spaces, demand paging, page reclaim, TLB shootdown, and guard
+pages for kernel stacks.

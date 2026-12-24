@@ -1,42 +1,80 @@
-CC = x86_64-elf-gcc
+CROSS ?= x86_64-elf-
+# The cross compiler is preferred; a native x86_64 GCC also works because the
+# kernel is built freestanding.
+ifeq ($(origin CC),default)
+CC := $(shell command -v $(CROSS)gcc 2>/dev/null || echo gcc)
+endif
 NODE ?= node
 BUILD := build
 KERNEL := $(BUILD)/ttos.elf
 ISO := $(BUILD)/ttos.iso
-OBJECTS := $(BUILD)/boot.o $(BUILD)/main.o $(BUILD)/serial.o
 
-COMMON_FLAGS := -m64 -ffreestanding -fno-pie -fno-stack-protector -mno-red-zone
+SOURCES := $(wildcard kernel/*.c lib/*.c kernel/arch/x86_64/*.c kernel/arch/x86_64/*.S)
+OBJECTS := $(patsubst %,$(BUILD)/obj/%.o,$(SOURCES))
+
+COMMON_FLAGS := -m64 -ffreestanding -fno-pie -fno-stack-protector -mno-red-zone \
+                -fcf-protection=none
 CFLAGS := $(COMMON_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -g \
-          -mgeneral-regs-only -fno-asynchronous-unwind-tables -Wa,--noexecstack -Iinclude
+          -mgeneral-regs-only -fno-omit-frame-pointer -fno-tree-loop-distribute-patterns \
+          -fno-asynchronous-unwind-tables -Wa,--noexecstack -Iinclude
 LDFLAGS := -nostdlib -static -no-pie -Wl,--build-id=none \
            -Wl,-z,max-page-size=0x1000 -Wl,-T,linker/x86_64.ld \
            $(EXTRA_LDFLAGS)
 
-.PHONY: all iso run debug test check-elf boot-test clean
+.PHONY: all iso run run-serial debug test check-elf boot-test clean
 all: $(KERNEL)
 
-$(BUILD):
-	mkdir -p $@
+$(BUILD)/obj/%.c.o: %.c Makefile
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
-$(BUILD)/boot.o: kernel/arch/x86_64/boot.S | $(BUILD)
+$(BUILD)/obj/%.S.o: %.S Makefile
+	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) -g -MMD -MP -c $< -o $@
 
-$(BUILD)/main.o: kernel/main.c | $(BUILD)
-	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
-
-$(BUILD)/serial.o: kernel/arch/x86_64/serial.c | $(BUILD)
-	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+$(BUILD)/obj/kernel/arch/x86_64/interrupts.S.o: assets/fixed-8x16.psf assets/miyabi.fnt
 
 $(KERNEL): $(OBJECTS) linker/x86_64.ld
 	$(CC) $(LDFLAGS) $(OBJECTS) -o $@
 
-$(ISO): $(KERNEL) boot/grub/grub.cfg scripts/mkiso.sh
+# User programs run in ring 3 at a fixed address; see user/user.ld.
+USER_LIBRARY := $(patsubst %,$(BUILD)/user/obj/%.o,$(wildcard user/lib/*.c lib/*.c))
+USER_PROGRAMS := $(patsubst user/%.c,$(BUILD)/user/%,$(wildcard user/bin/*.c user/apps/*.c)) \
+                 $(patsubst packages/%/main.c,$(BUILD)/user/packages/%,$(wildcard packages/*/main.c))
+USER_CFLAGS := $(CFLAGS) -mcmodel=large -ffunction-sections -fdata-sections
+INITRD := $(BUILD)/initrd.tar
+
+$(BUILD)/user/obj/%.c.o: %.c Makefile
+	@mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -MMD -MP -c $< -o $@
+
+define user_link
+@mkdir -p $(@D)
+$(CC) -nostdlib -static -no-pie -Wl,--build-id=none,--gc-sections,-s,-z,max-page-size=0x1000 \
+	-Wl,-T,user/user.ld $< $(USER_LIBRARY) -o $@
+endef
+
+$(BUILD)/user/packages/%: $(BUILD)/user/obj/packages/%/main.c.o $(USER_LIBRARY) user/user.ld
+	$(user_link)
+
+$(BUILD)/user/%: $(BUILD)/user/obj/user/%.c.o $(USER_LIBRARY) user/user.ld
+	$(user_link)
+
+$(INITRD): $(USER_PROGRAMS) scripts/mkinitrd.sh $(wildcard assets/* user/share/* packages/*/*)
+	sh scripts/mkinitrd.sh
+
+.SECONDARY:
+
+$(ISO): $(KERNEL) $(INITRD) boot/grub/grub.cfg scripts/mkiso.sh
 	sh scripts/mkiso.sh
 
 iso: $(ISO)
 
 run: $(ISO)
 	$(NODE) scripts/qemu.mjs run
+
+run-serial: $(ISO)
+	$(NODE) scripts/qemu.mjs run-serial
 
 debug: $(ISO)
 	$(NODE) scripts/qemu.mjs debug
@@ -52,4 +90,4 @@ test: check-elf boot-test
 clean:
 	rm -rf $(BUILD)
 
--include $(OBJECTS:.o=.d)
+-include $(OBJECTS:.o=.d) $(shell find $(BUILD)/user/obj -name '*.d' 2>/dev/null)

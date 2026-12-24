@@ -1,20 +1,13 @@
+#include <ttos/io.h>
+#include <ttos/platform.h>
 #include <ttos/serial.h>
+#include <ttos/spinlock.h>
+#include <ttos/tty.h>
 
-#include <stdint.h>
+enum { COM1 = 0x3f8, COM1_IRQ = 4, TX_POLL_LIMIT = 100000 };
 
-enum { COM1 = 0x3f8, TX_POLL_LIMIT = 100000 };
-
-static inline void out_byte(uint16_t port, uint8_t value)
-{
-    __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
-}
-
-static inline uint8_t in_byte(uint16_t port)
-{
-    uint8_t value;
-    __asm__ volatile("inb %1, %0" : "=a"(value) : "Nd"(port));
-    return value;
-}
+static spinlock_t serial_lock = SPINLOCK_INIT;
+static bool present;
 
 void serial_init(void)
 {
@@ -24,7 +17,36 @@ void serial_init(void)
     out_byte(COM1 + 1, 0x00);
     out_byte(COM1 + 3, 0x03);
     out_byte(COM1 + 2, 0xc7);
-    out_byte(COM1 + 4, 0x03);
+    /* Loopback testi: seri port yoksa gönderilen bayt geri gelmez. */
+    out_byte(COM1 + 4, 0x1e);
+    out_byte(COM1 + 0, 0xae);
+    for (unsigned int i = 0; i < TX_POLL_LIMIT && !present; ++i) {
+        present = in_byte(COM1 + 5) != 0xff && (in_byte(COM1 + 5) & 1) != 0
+               && in_byte(COM1) == 0xae;
+    }
+    out_byte(COM1 + 4, 0x0b);
+}
+
+bool serial_present(void)
+{
+    return present;
+}
+
+static void serial_interrupt(unsigned int irq, struct interrupt_frame *frame)
+{
+    (void)irq;
+    (void)frame;
+    for (int i = 0; i < 64 && (in_byte(COM1 + 5) & 1) != 0; ++i) {
+        tty_serial_receive(in_byte(COM1));
+    }
+}
+
+void serial_enable_interrupts(void)
+{
+    if (present && irq_register(COM1_IRQ, serial_interrupt)) {
+        out_byte(COM1 + 1, 0x01);
+        irq_unmask(COM1_IRQ);
+    }
 }
 
 static void serial_putc(char character)
@@ -37,12 +59,31 @@ static void serial_putc(char character)
     }
 }
 
-void serial_write(const char *text)
+void serial_write_length(const char *text, size_t length)
 {
-    while (*text != '\0') {
-        if (*text == '\n') {
+    if (!present) {
+        return;
+    }
+    uint64_t flags = spin_lock_irqsave(&serial_lock);
+    for (size_t i = 0; i < length; ++i) {
+        if (text[i] == '\n') {
             serial_putc('\r');
         }
-        serial_putc(*text++);
+        serial_putc(text[i]);
     }
+    spin_unlock_irqrestore(&serial_lock, flags);
+}
+
+void serial_write(const char *text)
+{
+    size_t length = 0;
+    while (text[length] != '\0') {
+        ++length;
+    }
+    serial_write_length(text, length);
+}
+
+void serial_break_lock(void)
+{
+    serial_lock = (spinlock_t)SPINLOCK_INIT;
 }

@@ -3,22 +3,25 @@
 Each milestone requires a successful build, relevant tests, and a QEMU UEFI
 boot check before the next milestone is considered complete.
 
-1. **Toolchain and first boot** — establish the cross build, GRUB EFI ISO,
-   serial identification, and safe halt. Verify with OVMF.
-2. **CPU foundation** — install an IDT, exception handlers, timer support,
-   and basic CPU reporting.
-3. **Memory** — parse the boot memory map and implement physical allocation,
-   virtual mappings, and a kernel heap.
-4. **Multitasking** — implement threads, context switching, and preemption.
-5. **SMP** — discover CPUs through ACPI and introduce per-CPU state and
-   synchronization.
-6. **Storage and VFS** — implement the VFS and tested FAT32 and EXT2 support.
-7. **Userspace** — establish user mode, system calls, ELF loading, and init.
-8. **Shell** — provide a terminal, keyboard input, and native commands.
+Parts of later milestones that already exist are marked below.
+
+1. **Toolchain and first boot** (done) — cross build, GRUB ISO, serial
+   identification. Verified with OVMF.
+2. **CPU foundation** (done) — GDT, IDT, exception handlers, IRQ registration,
+   PIC, PIT, and CPU reporting.
+3. **Memory** (done) — page allocator, page tables, heap, and separate address
+   spaces.
+4. **Multitasking** (done) — preemptive kernel threads and processes.
+5. **SMP** (partly done) — ACPI discovery, per-CPU state, and spinlocks exist.
+   Per-CPU run queues and TLB shootdown remain.
+6. **Storage and VFS** (partly done) — an in-memory file system with AHCI disk
+   snapshots exists. Remaining: tested FAT32 and EXT2 support.
+7. **Userspace** (done) — establish user mode, system calls, ELF loading, and init.
+8. **Shell** (done) — terminals, a user-mode shell, and a recovery kernel shell.
 9. **Networking** — develop a tested network driver and TCP/IP stack.
 10. **USB and modules** — implement and test USB support and module loading.
-11. **GUI foundation** — develop framebuffer rendering and window management.
-12. **Desktop** — build the native desktop and applications.
+11. **GUI foundation** (done) — develop graphics rendering and window management.
+12. **Desktop** (first version done) — build the native desktop and applications.
 
 ## Release stages
 

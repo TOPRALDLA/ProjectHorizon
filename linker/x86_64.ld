@@ -17,13 +17,18 @@ SECTIONS
     .multiboot ALIGN(8) : { KEEP(*(.multiboot)) } :text
     .boot.text ALIGN(16) : { *(.boot.text) } :text
     .text ALIGN(4K) : { *(.text .text.*) } :text
+    . = ALIGN(4K);
+    __text_end = .;
     .rodata ALIGN(4K) : { *(.rodata .rodata.*) } :rodata
+    . = ALIGN(4K);
+    __rodata_end = .;
     .data ALIGN(4K) : { *(.data .data.*) } :data
     .bss ALIGN(4K) (NOLOAD) : {
         *(COMMON)
         *(.bss .bss.*)
     } :data
 
+    . = ALIGN(4K);
     __kernel_end = .;
     /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
 }

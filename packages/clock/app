@@ -1,0 +1,5 @@
+name=Saat
+exec=/opt/bin/clock
+icon=clock
+color=2f86a6
+desktop=1

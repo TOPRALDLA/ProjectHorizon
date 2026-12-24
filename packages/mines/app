@@ -1,0 +1,5 @@
+name=Mayın Tarlası
+exec=/opt/bin/mines
+icon=mine
+color=c94f5d
+desktop=1

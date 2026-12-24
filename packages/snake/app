@@ -1,0 +1,5 @@
+name=Yılan
+exec=/opt/bin/snake
+icon=snake
+color=3c9d4e
+desktop=1

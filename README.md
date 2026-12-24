@@ -15,59 +15,83 @@ An independent Unix-like operating system built from scratch.
 ## Overview
 
 TTOS is an experimental, monolithic operating system for x86_64. Its
-freestanding kernel starts through GRUB 2, transitions to 64-bit long mode,
-and writes its identification to the COM1 serial port.
+freestanding kernel starts through GRUB 2, brings up every processor, and opens
+a desktop on the screen and a terminal on the COM1 serial port.
 
-The project is at **First Boot**, the `v0.1.0-alpha.1` development milestone.
-The kernel halts after printing its identification. Interrupt handling,
-memory allocation, scheduling, filesystems, and userspace are planned.
+The project is at `v0.2.0-alpha.1`, **MiyabiLand**. It boots to a graphical
+desktop with user accounts, separately running programs, and a package manager.
+There is no networking, sound, or USB support yet.
 
 ## Implemented
 
-- Multiboot2 entry and 32-bit to 64-bit transition
-- Initial GDT, temporary identity mapping, and kernel stack
-- Freestanding C kernel and polled COM1 serial output
-- ELF structure checks and a QEMU UEFI serial boot test
+- Multiboot2 boot on UEFI and BIOS, with framebuffer or VGA text output
+- Per-CPU GDT and TSS, 256-entry IDT, and reports for all CPU exceptions
+- IRQ registration on top of the 8259 PIC or the I/O APIC, and a PIT tick counter
+- Physical page allocator, W^X identity paging, and a kernel heap
+- SMP startup through ACPI and preemptive kernel threads on all CPUs
+- Four virtual terminals (Alt+F1 to Alt+F4), scrollback, and a serial terminal
+- PS/2 keyboard with Turkish Q and US layouts
+- User mode processes, system calls, accounts, and file permissions
+- MiyabiLand-style desktop and MiyabiDM-style login and lock screens
+- Files, terminal, notes, packages, settings, and system monitor applications
+- `ttpkg` package manager and optional storage on a SATA disk
+- Recovery kernel shell with `ttfetch`, `cpus`, `bench`, `ps`, `selftest`, and more
 
-QEMU UEFI boot was verified using EDK II firmware and a separately assembled
-GRUB EFI test ISO. The Linux `grub-mkrescue` path remains unverified.
-See the [changelog](CHANGELOG.md) for test details.
+USB keyboards work only where the firmware emulates a PS/2 keyboard. See the
+[changelog](CHANGELOG.md) for test results and limitations.
 
 ## Build and run
 
-Use Linux or WSL with an `x86_64-elf` GCC toolchain, GNU Make, GRUB EFI
-utilities and modules, xorriso, Node.js, QEMU, and OVMF. Setup and firmware
-paths are documented in the [build guide](docs/BUILD.md).
+Use Linux or WSL with GCC (`x86_64-elf-gcc` is preferred, a native x86_64 GCC
+also works), GNU Make, GRUB utilities and modules, xorriso, mtools, Node.js,
+QEMU, and OVMF. Details are in the [build guide](docs/BUILD.md).
 
 ```sh
 make             # Build the kernel
-make check-elf   # Check the ELF and Multiboot2 header
-make iso         # Build the GRUB EFI ISO
-make boot-test   # Verify serial output in QEMU with UEFI
-make run         # Run with serial output in the terminal
+make iso         # Build the bootable ISO
+make test        # Check the ELF and run all QEMU boot scenarios
+make run         # Run in a QEMU window
+make run-serial  # Run with only the serial terminal
 ```
 
-Generated files are placed in `build/` and excluded from Git.
+`make run` creates `build/disk.img`, a blank virtual disk. Turn on the disk option
+during first setup to keep files after a restart.
+
+Type `help` at the prompt to list commands. Generated files are placed in
+`build/` and excluded from Git.
 
 ## Project layout
 
 ```text
-boot/grub/          GRUB configuration
-kernel/             Kernel entry and x86_64 serial driver
-include/ttos/       Kernel headers
-linker/             ELF linker script
-scripts/            ISO and QEMU tooling
-tests/              ELF validation
-docs/               Build and subsystem documentation
+assets/               Fonts and icons
+boot/grub/            GRUB configuration
+kernel/               Memory, scheduler, terminals, shell, and tests
+kernel/arch/x86_64/   Boot, descriptors, interrupts, SMP, and device drivers
+include/ttos/         Kernel headers
+linker/               ELF linker script
+lib/                  Code shared by the kernel and programs
+user/                 User library, commands, and applications
+packages/             Packages placed in the ISO repository
+scripts/              ISO and QEMU tooling
+tests/                ELF validation
+docs/                 Build and subsystem documentation
 ```
 
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md) — boot path and current limitations
+- [Userspace](docs/USERSPACE.md) — processes, files, desktop, and packages
+- [Interrupts](docs/INTERRUPTS.md) — descriptors, exceptions, IRQs, and timers
 - [Roadmap](ROADMAP.md) — planned milestones
 - [Changelog](CHANGELOG.md) — changes and verification results
 - [Contributing](CONTRIBUTING.md) — development workflow
 
+## Credits
+
+- Toprak Baykuşlar
+- Hakkı Demir
+
 ## License
 
-TTOS is licensed under the [Apache License 2.0](LICENSE).
+TTOS is licensed under the [Apache License 2.0](LICENSE). The console font is
+public domain and Miyabi Sans uses the SIL Open Font License; see [assets/README.md](assets/README.md).

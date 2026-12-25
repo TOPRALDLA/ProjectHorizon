@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.2.0-alpha.3 — USB and DOOM (experimental)
+
+### Added
+
+- xHCI (USB 3) driver for keyboards, mice with a wheel, and hubs, with hot
+  plugging. `lsusb` lists the devices.
+- DOOM as a desktop program with the Freedoom game data. It has no sound.
+- Windows can receive key press and release events (`SYS_WINDOW_KEYS`).
+
+### Limitations
+
+- USB works only on xHCI controllers. USB storage, game controllers, touchpads,
+  and tablets with absolute coordinates are not supported.
+- USB was tested only with devices emulated by QEMU. Physical hardware and
+  VirtualBox have not been tested.
+
+### Verification
+
+- `make test`: ELF check and ten QEMU boots, including one with only a USB
+  keyboard and mouse behind a hub that also runs a DOOM demo.
+- USB devices were also tested at full speed, behind two hubs, and while being
+  unplugged and plugged in again. The HID parser was fuzzed with three million
+  inputs.
+- DOOM was played, saved, loaded, and closed with 512 MiB and 160 MiB RAM.
+
 ## v0.2.0-alpha.2 — Project Horizon (experimental)
 
 ### Changed

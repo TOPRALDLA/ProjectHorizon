@@ -138,9 +138,9 @@ _Noreturn void sched_idle(void)
 
 static void thread_start(void)
 {
+    struct thread *self = this_cpu()->current;
     spin_unlock(&sched_lock);
     __asm__ volatile("sti");
-    struct thread *self = this_cpu()->current;
     self->function(self->argument);
     thread_exit();
 }

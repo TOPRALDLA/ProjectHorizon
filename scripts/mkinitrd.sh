@@ -25,6 +25,17 @@ install -m 644 assets/miyabi.fnt "$root/usr/share/fonts/miyabi.fnt"
 install -m 644 assets/OFL-MiyabiSans.txt "$root/usr/share/fonts/OFL-MiyabiSans.txt"
 install -m 644 assets/fixed-8x16.psf "$root/usr/share/fonts/fixed.psf"
 
+doom_data=ports/doom/data
+if [ -f "$doom_data/freedoom1.wad" ]; then
+    mkdir -p "$root/usr/share/doom"
+    install -m 755 build/user/bin/doom "$root/bin/doom"
+    install -m 644 ports/doom/doom.app "$root/usr/apps/7-doom.app"
+    install -m 644 ports/doom/LICENSE "$root/usr/share/doom/LICENSE-engine.txt"
+    install -m 644 "$doom_data"/* "$root/usr/share/doom/"
+else
+    echo "DOOM skipped: run 'make doom-data' to include it." >&2
+fi
+
 for directory in packages/*/; do
     name=$(basename "$directory")
     stage=build/pkg/$name

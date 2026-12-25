@@ -21,7 +21,7 @@ LDFLAGS := -nostdlib -static -no-pie -Wl,--build-id=none \
            -Wl,-z,max-page-size=0x1000 -Wl,-T,linker/x86_64.ld \
            $(EXTRA_LDFLAGS)
 
-.PHONY: all iso run run-serial debug test check-elf boot-test clean
+.PHONY: doom-data all iso run run-serial debug test check-elf boot-test clean
 all: $(KERNEL)
 
 $(BUILD)/obj/%.c.o: %.c Makefile
@@ -44,9 +44,32 @@ USER_PROGRAMS := $(patsubst user/%.c,$(BUILD)/user/%,$(wildcard user/bin/*.c use
 USER_CFLAGS := $(CFLAGS) -mcmodel=large -ffunction-sections -fdata-sections
 INITRD := $(BUILD)/initrd.tar
 
+# DOOM is GPL-2.0-or-later and stays a separate program; see ports/doom/README.md.
+DOOM_DATA := ports/doom/data/freedoom1.wad
+DOOM_OBJECTS := $(patsubst %,$(BUILD)/user/obj/%.o,$(wildcard ports/doom/*.c ports/doom/engine/*.c))
+DOOM_CFLAGS := $(filter-out -std=c11 -Wall -Wextra -Werror,$(USER_CFLAGS)) -std=gnu11 -fno-strict-aliasing \
+               -nostdinc -isystem $(shell $(CC) -print-file-name=include) -Iports/doom/include -Iports/doom \
+               -DDOOMGENERIC_RESX=320 -DDOOMGENERIC_RESY=200 -DNORMALUNIX -DLINUX
+
 $(BUILD)/user/obj/%.c.o: %.c Makefile
 	@mkdir -p $(@D)
 	$(CC) $(USER_CFLAGS) -MMD -MP -c $< -o $@
+
+$(BUILD)/user/obj/ports/doom/engine/%.c.o: ports/doom/engine/%.c Makefile
+	@mkdir -p $(@D)
+	$(CC) $(DOOM_CFLAGS) -w -MMD -MP -c $< -o $@
+
+$(BUILD)/user/obj/ports/doom/%.c.o: ports/doom/%.c Makefile
+	@mkdir -p $(@D)
+	$(CC) $(DOOM_CFLAGS) -Wall -Wextra -Werror -MMD -MP -c $< -o $@
+
+$(BUILD)/user/bin/doom: $(DOOM_OBJECTS) $(USER_LIBRARY) user/user.ld
+	@mkdir -p $(@D)
+	$(CC) -nostdlib -static -no-pie -Wl,--build-id=none,--gc-sections,-s,-z,max-page-size=0x1000 \
+		-Wl,-T,user/user.ld $(DOOM_OBJECTS) $(USER_LIBRARY) -o $@
+
+doom-data:
+	sh ports/doom/fetch-data.sh
 
 define user_link
 @mkdir -p $(@D)
@@ -60,7 +83,8 @@ $(BUILD)/user/packages/%: $(BUILD)/user/obj/packages/%/main.c.o $(USER_LIBRARY) 
 $(BUILD)/user/%: $(BUILD)/user/obj/user/%.c.o $(USER_LIBRARY) user/user.ld
 	$(user_link)
 
-$(INITRD): $(USER_PROGRAMS) scripts/mkinitrd.sh $(wildcard assets/* user/share/* packages/*/*)
+$(INITRD): $(USER_PROGRAMS) $(if $(wildcard $(DOOM_DATA)),$(BUILD)/user/bin/doom) scripts/mkinitrd.sh \
+           $(wildcard assets/* user/share/* packages/*/* ports/doom/doom.app ports/doom/data/*)
 	sh scripts/mkinitrd.sh
 
 .SECONDARY:

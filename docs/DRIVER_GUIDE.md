@@ -12,6 +12,10 @@
 
 The framebuffer and VGA text display is in `kernel/display.c`.
 
+The xHCI driver is in `kernel/xhci.c` and turns HID reports into the same
+events as PS/2 devices through `kernel/hid.c`. One thread polls all controllers
+every timer tick and does not use interrupts.
+
 ## Adding a driver
 
 Keep hardware-specific code under the architecture directory. Bound every

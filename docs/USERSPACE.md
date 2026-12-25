@@ -47,6 +47,10 @@ draw into shared window buffers and receive events through system calls;
 The design follows MiyabiLand and MiyabiDM from ArchiveOS. The code and icons
 are written for Project Horizon; no MiyabiLand source is included.
 
+A window that calls `SYS_WINDOW_KEYS` receives `TT_EVENT_SCANCODE` events with
+key presses and releases instead of characters. Games need this to know which
+keys are held down. `TT_NO_WAIT` makes `SYS_WINDOW_EVENT` return immediately.
+
 ## Writing a program
 
 Create `packages/NAME/main.c`, a `control` file, and an optional `app` file for

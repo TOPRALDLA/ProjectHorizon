@@ -18,9 +18,9 @@ Project Horizon is an experimental, monolithic operating system for x86_64. The
 freestanding Horizon Kernel starts through GRUB 2, brings up every processor, and opens
 a desktop on the screen and a terminal on the COM1 serial port.
 
-The project is at `v0.2.0-alpha.2`, **MiyabiLand**. It boots to a graphical
+The project is at `v0.2.0-alpha.3`, **MiyabiLand**. It boots to a graphical
 desktop with user accounts, separately running programs, and a package manager.
-There is no networking, sound, or USB support yet.
+There is no networking or sound support yet.
 
 ## Implemented
 
@@ -30,14 +30,16 @@ There is no networking, sound, or USB support yet.
 - Physical page allocator, W^X identity paging, and a kernel heap
 - SMP startup through ACPI and preemptive kernel threads on all CPUs
 - Four virtual terminals (Alt+F1 to Alt+F4), scrollback, and a serial terminal
-- PS/2 keyboard with Turkish Q and US layouts
+- PS/2 and USB keyboards and mice, with Turkish Q and US layouts
+- xHCI (USB 3) driver with hubs and hot plugging
+- DOOM in a resizable desktop window, with the free Freedoom game data
 - User mode processes, system calls, accounts, and file permissions
 - MiyabiLand-style desktop and MiyabiDM-style login and lock screens
 - Files, terminal, notes, packages, settings, and system monitor applications
 - `ttpkg` package manager and optional storage on a SATA disk
 - Recovery kernel shell with `hfetch`, `cpus`, `bench`, `ps`, `selftest`, and more
 
-USB keyboards work only where the firmware emulates a PS/2 keyboard. See the
+USB needs an xHCI controller; USB storage is not supported. See the
 [changelog](CHANGELOG.md) for test results and limitations.
 
 ## Build and run
@@ -48,6 +50,7 @@ QEMU, and OVMF. Details are in the [build guide](docs/BUILD.md).
 
 ```sh
 make             # Build the kernel
+make doom-data   # Optional: download the Freedoom data to include DOOM
 make iso         # Build the bootable ISO
 make test        # Check the ELF and run all QEMU boot scenarios
 make run         # Run in a QEMU window
@@ -72,6 +75,7 @@ linker/               ELF linker script
 lib/                  Code shared by the kernel and programs
 user/                 User library, commands, and applications
 packages/             Packages placed in the ISO repository
+ports/doom/           DOOM engine (GPL-2.0-or-later) and its Horizon port
 scripts/              ISO and QEMU tooling
 tests/                ELF validation
 docs/                 Build and subsystem documentation
@@ -95,3 +99,6 @@ docs/                 Build and subsystem documentation
 
 Project Horizon is licensed under the [Apache License 2.0](LICENSE). The console font is
 public domain and Miyabi Sans uses the SIL Open Font License; see [assets/README.md](assets/README.md).
+
+DOOM is a separate program under the GNU GPL 2.0 or later, and Freedoom uses a
+BSD license; see [ports/doom/README.md](ports/doom/README.md).

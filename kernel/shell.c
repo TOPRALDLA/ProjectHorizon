@@ -7,6 +7,7 @@
 #include <ttos/shell.h>
 #include <ttos/storage.h>
 #include <ttos/tty.h>
+#include <ttos/usb.h>
 #include <ttos/version.h>
 
 /* Userspace gelene kadar çekirdek içinde çalışan komut satırı. */
@@ -233,6 +234,23 @@ static void command_poweroff(struct shell *shell, int count, char **arguments)
     power_off();
 }
 
+static void command_lsusb(struct shell *shell, int count, char **arguments)
+{
+    static const char *const speeds[] = { "?", "12M", "1.5M", "480M", "5G", "10G" };
+    struct usb_info devices[32];
+    size_t found = usb_snapshot(devices, ARRAY_SIZE(devices));
+    (void)count;
+    (void)arguments;
+    for (size_t i = 0; i < found; ++i) {
+        const struct usb_info *d = &devices[i];
+        tty_printf(shell->tty, "Bus %u Port %u.%u  %04x:%04x  %-5s %s\n", d->bus, d->port, d->hub_port,
+                   d->vendor, d->product, d->speed < ARRAY_SIZE(speeds) ? speeds[d->speed] : "?", d->kind);
+    }
+    if (found == 0) {
+        tty_printf(shell->tty, "No USB devices\n");
+    }
+}
+
 static const struct command commands[] = {
     { "help", "list commands", command_help },
     { "hfetch", "show system information", command_hfetch },
@@ -244,6 +262,7 @@ static const struct command commands[] = {
     { "uptime", "show time since boot", command_uptime },
     { "date", "read the hardware clock", command_date },
     { "lspci", "list PCI devices", command_lspci },
+    { "lsusb", "list USB devices", command_lsusb },
     { "dmesg", "show the kernel log", command_dmesg },
     { "uname", "show the kernel version", command_uname },
     { "keymap", "show or set the layout (tr, us)", command_keymap },

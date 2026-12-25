@@ -419,6 +419,7 @@ static int64_t dispatch(struct process *p, uint64_t number, uint64_t a, uint64_t
         }
         random_bytes((void *)a, b);
         return 0;
+    case SYS_WINDOW_KEYS: return gui_window_keys(p, (int)a, b != 0);
     default: return TT_EINVAL;
     }
 }

@@ -22,7 +22,7 @@ enum { INPUT_QUEUE = 256, RESIZE_GRIP = 10, CURSOR_W = 13, CURSOR_H = 20 };
 #define WINDOW_STRIDE 0x8000000UL
 
 struct input {
-    bool key;
+    bool key, scancode, pressed;
     uint32_t code, buttons;
     int dx, dy, wheel;
 };
@@ -94,6 +94,13 @@ static void push_input(const struct input *input)
 void gui_key(uint32_t key)
 {
     push_input(&(struct input){ .key = true, .code = key });
+}
+
+void gui_scancode(uint32_t code, bool pressed)
+{
+    if (gui_visible()) {
+        push_input(&(struct input){ .key = true, .scancode = true, .pressed = pressed, .code = code });
+    }
 }
 
 void gui_mouse(int dx, int dy, uint32_t buttons, int wheel)
@@ -512,7 +519,7 @@ int gui_window_event(struct process *process, int id, struct tt_event *event, ui
     if (w == NULL) {
         return TT_EBADF;
     }
-    uint64_t end = time_ns() + milliseconds * 1000000;
+    uint64_t end = milliseconds == TT_NO_WAIT ? 0 : time_ns() + milliseconds * 1000000;
     uint64_t flags = spin_lock_irqsave(&event_lock);
     while (w->head == w->tail && !process->killed) {
         uint64_t now = time_ns();
@@ -552,6 +559,17 @@ int gui_window_resize(struct process *process, int id, struct tt_window *request
     }
     mutex_unlock(&gui_mutex);
     return result;
+}
+
+int gui_window_keys(struct process *process, int id, bool enabled_keys)
+{
+    mutex_lock(&gui_mutex);
+    struct window *w = find_window(process, id);
+    if (w != NULL) {
+        w->raw_keys = enabled_keys;
+    }
+    mutex_unlock(&gui_mutex);
+    return w != NULL ? 0 : TT_EBADF;
 }
 
 int gui_window_title(struct process *process, int id, const char *title)
@@ -945,8 +963,20 @@ static void handle_key(uint32_t key)
         if (top != NULL) {
             gui_close_window(top);
         }
-    } else if (top != NULL) {
+    } else if (top != NULL && !top->raw_keys) {
         send_event(top, (struct tt_event){ .type = TT_EVENT_KEY, .key = key });
+    }
+}
+
+static void handle_scancode(uint32_t code, bool pressed)
+{
+    const struct window *top = gui_top_window();
+    for (int i = 0; i < gui.order_count; ++i) {
+        struct window *w = &gui.windows[gui.order[i]];
+        bool focused = w == top && gui.mode == MODE_DESKTOP && !gui.menu_open;
+        if (w->raw_keys && (focused || !pressed)) {
+            send_event(w, (struct tt_event){ .type = TT_EVENT_SCANCODE, .key = code, .button = pressed });
+        }
     }
 }
 
@@ -1053,7 +1083,9 @@ static void gui_thread(void *argument)
             if (!available) {
                 break;
             }
-            if (input.key) {
+            if (input.scancode) {
+                handle_scancode(input.code, input.pressed);
+            } else if (input.key) {
                 handle_key(input.code);
             } else {
                 handle_mouse(&input);

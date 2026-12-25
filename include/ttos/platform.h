@@ -101,6 +101,7 @@ const char *pci_vendor_name(uint16_t vendor);
 const char *pci_class_name(uint8_t class_code, uint8_t subclass);
 
 bool keyboard_init(void);
+void keyboard_scancode(uint8_t code, bool extended, bool pressed);
 bool mouse_init(void);
 bool keyboard_set_layout(const char *name);
 const char *keyboard_layout(void);

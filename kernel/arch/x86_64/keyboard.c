@@ -116,15 +116,9 @@ static uint32_t keypad_key(uint8_t code)
     return extended_key(code);
 }
 
-static void handle_scancode(uint8_t raw)
+static void handle_key(uint8_t code, bool was_extended, bool pressed)
 {
-    if (raw == 0xe0) {
-        extended = true;
-        return;
-    }
-    bool pressed = (raw & 0x80) == 0, was_extended = extended;
-    uint8_t code = raw & 0x7f;
-    extended = false;
+    gui_scancode(code | (was_extended ? 0x100U : 0), pressed);
 
     switch (code) {
     case 0x2a: if (!was_extended) shift_left = pressed; return;
@@ -200,6 +194,25 @@ static void handle_scancode(uint8_t raw)
     if (key != 0) {
         deliver(key);
     }
+}
+
+/* PS/2 kesmesi ile USB sürücüsü aynı anda gelebilir. */
+void keyboard_scancode(uint8_t code, bool is_extended, bool pressed)
+{
+    static spinlock_t lock = SPINLOCK_INIT;
+    uint64_t flags = spin_lock_irqsave(&lock);
+    handle_key(code, is_extended, pressed);
+    spin_unlock_irqrestore(&lock, flags);
+}
+
+static void handle_scancode(uint8_t raw)
+{
+    if (raw == 0xe0) {
+        extended = true;
+        return;
+    }
+    keyboard_scancode(raw & 0x7f, extended, (raw & 0x80) == 0);
+    extended = false;
 }
 
 /* Paket: durum, x, y ve tekerlekli farede dördüncü bayt. */

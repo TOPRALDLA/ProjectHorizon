@@ -16,7 +16,7 @@ enum {
 };
 
 struct window {
-    bool used, minimized, maximized, resizable;
+    bool used, minimized, maximized, resizable, raw_keys;
     int id;
     uint32_t pid;
     char title[TT_NAME_MAX], app[24];

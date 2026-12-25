@@ -114,6 +114,21 @@ const scenarios = [
       'User test: 25 run, 0 failed',
     ],
   },
+  {
+    name: 'USB keyboard and mouse behind a hub', smp: 4,
+    devices: [
+      '-machine', 'i8042=off', '-device', 'qemu-xhci,id=usb', '-device', 'usb-hub,bus=usb.0,port=1',
+      '-device', 'usb-kbd,bus=usb.0,port=1.1', '-device', 'usb-mouse,bus=usb.0,port=1.2',
+    ],
+    steps: [
+      ...booted(4), 'USB: Keyboard', 'USB: Mouse', { pause: 1000 },
+      { keys: ['tab', ...keysOf('toprak'), 'tab', ...keysOf('1234'), 'tab', ...keysOf('1234'), 'ret'] },
+      'MiyabiDM: toprak signed in', ...session('toprak'),
+      ...(existsSync('ports/doom/data/freedoom1.wad')
+        ? [{ send: 'doom -timedemo demo1' }, 'timed 7117 gametics', 'toprak@horizon:~$'] : []),
+      { send: 'poweroff' }, { exit: true },
+    ],
+  },
   { name: 'UEFI, 4 CPUs', smp: 4, menu: 2, steps: checks(4) },
   { name: 'UEFI, 1 CPU', smp: 1, menu: 3, steps: checks(1) },
   { name: 'BIOS, 4 CPUs', smp: 4, bios: true, menu: 2, steps: checks(4) },
@@ -154,11 +169,11 @@ async function runScenario(scenario) {
   }
 }
 
-function runBoot({ name, smp, bios, disk, menu = 0, steps }) {
+function runBoot({ name, smp, bios, disk, devices = [], menu = 0, steps }) {
   return new Promise(resolve => {
     const { child, monitor } = startQemu({
       smp, bios, disk, stdio: ['pipe', 'pipe', 'inherit'],
-      extra: ['-smbios', `type=1,serial=horizon-entry-${menu}`, '-display', 'none', '-monitor', 'unix:@MONITOR@,server,nowait'],
+      extra: [...devices, '-smbios', `type=1,serial=horizon-entry-${menu}`, '-display', 'none', '-monitor', 'unix:@MONITOR@,server,nowait'],
     });
     let output = '', partial = '', position = 0, step = 0, finished = false, paused = false;
     const finish = passed => {

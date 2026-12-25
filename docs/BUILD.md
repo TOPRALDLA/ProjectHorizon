@@ -19,6 +19,7 @@ command line to choose another compiler, and clean the build when changing it.
 | --- | --- |
 | `make` | Build `build/horizon.elf` |
 | `make check-elf` | Check ELF architecture, load segments, entry, and Multiboot2 header |
+| `make doom-data` | Download Freedoom with curl and unzip and check its SHA-256, so that the ISO includes DOOM |
 | `make iso` | Validate with GRUB and build `build/horizon.iso` (volume label `HORIZON`) |
 | `make boot-test` | Run all QEMU boot scenarios |
 | `make test` | Run the ELF check and the boot scenarios |

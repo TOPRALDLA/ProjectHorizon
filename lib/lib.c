@@ -182,7 +182,12 @@ int vsnprintf(char *buffer, size_t size, const char *format, va_list arguments)
             wide = true;
             ++format;
         }
+        if (precision != SIZE_MAX && (*format == 'd' || *format == 'i' || *format == 'u' || *format == 'x')) {
+            width = precision > width ? precision : width;
+            zero = true;
+        }
         switch (*format) {
+        case 'i':
         case 'd': {
             int64_t value = wide ? va_arg(arguments, int64_t) : va_arg(arguments, int);
             uint64_t magnitude = value < 0 ? 0 - (uint64_t)value : (uint64_t)value;

@@ -19,7 +19,8 @@ Parts of later milestones that already exist are marked below.
 7. **Userspace** (done) — establish user mode, system calls, ELF loading, and init.
 8. **Shell** (done) — terminals, a user-mode shell, and a recovery kernel shell.
 9. **Networking** — develop a tested network driver and TCP/IP stack.
-10. **USB and modules** — implement and test USB support and module loading.
+10. **USB and modules** (partly done) — an xHCI driver supports keyboards, mice,
+    and hubs. Remaining: USB storage and module loading.
 11. **GUI foundation** (done) — develop graphics rendering and window management.
 12. **Desktop** (first version done) — build the native desktop and applications.
 

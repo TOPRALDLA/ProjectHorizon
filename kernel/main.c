@@ -11,6 +11,7 @@
 #include <ttos/shell.h>
 #include <ttos/storage.h>
 #include <ttos/tty.h>
+#include <ttos/usb.h>
 #include <ttos/version.h>
 #include <ttos/vfs.h>
 
@@ -117,6 +118,7 @@ static void init_thread(void *argument)
     vfs_unpack_tar((const void *)boot_info.module_start, boot_info.module_end - boot_info.module_start);
     storage_init();
     kprintf("Mouse: %s\n", mouse_init() ? "PS/2 ready" : "not found");
+    usb_init();
     bool rescue = boot_option("kshell", NULL, 0) || boot_info.module_end == 0;
     if (!rescue && !boot_option("text", NULL, 0) && !gui_start()) {
         kprintf("MiyabiLand: no usable display, staying in text mode\n");

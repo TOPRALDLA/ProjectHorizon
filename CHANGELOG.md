@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0-alpha.2 — Project Horizon (experimental)
 
 ### Changed
 
@@ -16,6 +16,22 @@
 
 The on-disk signature, `ttpkg`, the `.ttp` format, and the `ttos/` header
 directory are unchanged, so existing disks and programs keep working.
+
+### Fixed
+
+- A new thread that moved to another CPU while starting could run the function
+  of a different thread. This occasionally opened two shells on one terminal.
+
+### Limitations
+
+- The limitations of v0.2.0-alpha.1 still apply. Physical hardware and
+  VirtualBox have not been tested.
+
+### Verification
+
+- `make test`: ELF check and nine QEMU boots, including the default account
+  and `hfetch`.
+- The setup, desktop, settings, and lock screens were checked in screenshots.
 
 ## v0.2.0-alpha.1 — MiyabiLand (experimental)
 

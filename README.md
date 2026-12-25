@@ -18,7 +18,7 @@ Project Horizon is an experimental, monolithic operating system for x86_64. The
 freestanding Horizon Kernel starts through GRUB 2, brings up every processor, and opens
 a desktop on the screen and a terminal on the COM1 serial port.
 
-The project is at `v0.2.0-alpha.1`, **MiyabiLand**. It boots to a graphical
+The project is at `v0.2.0-alpha.2`, **MiyabiLand**. It boots to a graphical
 desktop with user accounts, separately running programs, and a package manager.
 There is no networking, sound, or USB support yet.
 

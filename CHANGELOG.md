@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The project is now called Project Horizon (formerly TTOS / TopraksThingsOS),
+  and its kernel is the Horizon Kernel. MiyabiLand keeps its name.
+- `ttfetch` is now `hfetch`. It has no separate OS field and shows the kernel
+  version, resolution, and GUI.
+- The default host name is `horizon`. First setup creates the account `user`
+  when the user name is left empty.
+- Build outputs are `build/horizon.elf` and `build/horizon.iso`, and the ISO
+  volume label is `HORIZON`. `HORIZON_*` replaces the `TTOS_*` environment
+  variables, which still work.
+
+The on-disk signature, `ttpkg`, the `.ttp` format, and the `ttos/` header
+directory are unchanged, so existing disks and programs keep working.
+
 ## v0.2.0-alpha.1 — MiyabiLand (experimental)
 
 ### Added

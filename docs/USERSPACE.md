@@ -34,7 +34,7 @@ snapshot. Two slots are written in turn and checked with SHA-256, so an
 interrupted write leaves the previous snapshot usable. Changes are written
 within a few seconds and at power off.
 
-TTOS uses only a disk that carries its own signature. A blank disk is prepared
+Project Horizon uses only a disk that carries its own signature. A blank disk is prepared
 only when the user turns on that option during first setup. Disks that contain
 data are not offered and not written.
 
@@ -45,7 +45,7 @@ draw into shared window buffers and receive events through system calls;
 `user/lib/ui.h` provides buttons, text fields, and lists.
 
 The design follows MiyabiLand and MiyabiDM from ArchiveOS. The code and icons
-are written for TTOS; no MiyabiLand source is included.
+are written for Project Horizon; no MiyabiLand source is included.
 
 ## Writing a program
 
@@ -83,4 +83,4 @@ int main(int argc, char **argv)
 A `.ttp` package is a ustar archive with a `control` file and files below
 `opt/`. `ttpkg` checks its SHA-256 against `/repo/index`, installs dependencies,
 and records the files in `/var/ttpkg`. The repository is part of the ISO because
-TTOS has no network support yet.
+Project Horizon has no network support yet.

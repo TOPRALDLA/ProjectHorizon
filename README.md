@@ -1,8 +1,8 @@
 <div align="center">
 
-# TTOS
+# Project Horizon
 
-**TopraksThingsOS**
+**Horizon Kernel · MiyabiLand**
 
 An independent Unix-like operating system built from scratch.
 
@@ -14,8 +14,8 @@ An independent Unix-like operating system built from scratch.
 
 ## Overview
 
-TTOS is an experimental, monolithic operating system for x86_64. Its
-freestanding kernel starts through GRUB 2, brings up every processor, and opens
+Project Horizon is an experimental, monolithic operating system for x86_64. The
+freestanding Horizon Kernel starts through GRUB 2, brings up every processor, and opens
 a desktop on the screen and a terminal on the COM1 serial port.
 
 The project is at `v0.2.0-alpha.1`, **MiyabiLand**. It boots to a graphical
@@ -35,7 +35,7 @@ There is no networking, sound, or USB support yet.
 - MiyabiLand-style desktop and MiyabiDM-style login and lock screens
 - Files, terminal, notes, packages, settings, and system monitor applications
 - `ttpkg` package manager and optional storage on a SATA disk
-- Recovery kernel shell with `ttfetch`, `cpus`, `bench`, `ps`, `selftest`, and more
+- Recovery kernel shell with `hfetch`, `cpus`, `bench`, `ps`, `selftest`, and more
 
 USB keyboards work only where the firmware emulates a PS/2 keyboard. See the
 [changelog](CHANGELOG.md) for test results and limitations.
@@ -93,5 +93,5 @@ docs/                 Build and subsystem documentation
 
 ## License
 
-TTOS is licensed under the [Apache License 2.0](LICENSE). The console font is
+Project Horizon is licensed under the [Apache License 2.0](LICENSE). The console font is
 public domain and Miyabi Sans uses the SIL Open Font License; see [assets/README.md](assets/README.md).

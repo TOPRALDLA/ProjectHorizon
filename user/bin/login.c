@@ -1,4 +1,5 @@
 #include "../lib/tt.h"
+#include <ttos/version.h>
 
 static bool ask_password(const char *prompt, char *password, size_t size)
 {
@@ -9,12 +10,15 @@ static bool ask_password(const char *prompt, char *password, size_t size)
 static void first_account(void)
 {
     char name[32], full[48], password[64], again[64];
-    print("\nTTOS'a hoş geldin! İlk hesabı oluşturalım.\n");
+    print("\n" TTOS_SHORT_NAME "'a hoş geldin! İlk hesabı oluşturalım.\n");
     if (read_line("Ad soyad: ", full, sizeof(full), false) < 0
-        || read_line("Kullanıcı adı: ", name, sizeof(name), false) < 0
+        || read_line("Kullanıcı adı [" TTOS_DEFAULT_USER "]: ", name, sizeof(name), false) < 0
         || !ask_password("Parola: ", password, sizeof(password))
         || !ask_password("Parola (tekrar): ", again, sizeof(again))) {
         return;
+    }
+    if (name[0] == '\0') {
+        strlcpy(name, TTOS_DEFAULT_USER, sizeof(name));
     }
     if (strcmp(password, again) != 0) {
         print("Parolalar aynı değil.\n");
@@ -43,7 +47,7 @@ int main(int argc, char **argv)
         }
         return 0;
     }
-    print("\n\033[1;36mTopraksThingsOS\033[0m\n");
+    print("\n\033[1;36m" TTOS_NAME "\033[0m\n");
     if (read_line("Kullanıcı adı: ", name, sizeof(name), false) <= 0
         || !ask_password("Parola: ", password, sizeof(password))) {
         return 0;

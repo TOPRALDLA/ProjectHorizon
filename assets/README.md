@@ -7,5 +7,5 @@ PSF1 font with a Unicode table and is embedded in the kernel unchanged.
 
 `miyabi.fnt` contains pre-rendered glyphs of Miyabi Sans, a modified Noto Sans,
 under the SIL Open Font License 1.1 (`OFL-MiyabiSans.txt`). `glyphs.txt` holds
-the 16x16 icons drawn for TTOS. `tools/build-assets.py` generates `miyabi.fnt`
+the 16x16 icons drawn for Project Horizon. `tools/build-assets.py` generates `miyabi.fnt`
 and `include/ttos/glyphs.h` from the font files and `glyphs.txt`.

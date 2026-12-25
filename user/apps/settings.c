@@ -1,4 +1,5 @@
 #include "../lib/ui.h"
+#include <ttos/version.h>
 
 enum { SIDE = 180, FIELD_OLD = 0, FIELD_NEW, FIELD_AGAIN, NEW_FULL = 0, NEW_NAME, NEW_PASSWORD, NEW_ADMIN };
 
@@ -138,8 +139,8 @@ static void about(int x, int width)
     struct tt_sysinfo info;
     char rows[6][2][96];
     SYS1(SYS_SYSINFO, &info);
-    gfx_glyph16(&ui.s, x, 20, 400, OPAQUE(ui.t.accent), glyph_find("ttos"));
-    ui_label(&ui, FONT_HEADING, x + 82, 24, ui.t.text, "TopraksThingsOS");
+    gfx_glyph16(&ui.s, x, 20, 400, OPAQUE(ui.t.accent), glyph_find("horizon"));
+    ui_label(&ui, FONT_HEADING, x + 82, 24, ui.t.text, TTOS_NAME);
     snprintf(rows[0][1], 96, "Sürüm %s", info.version);
     ui_label(&ui, FONT_BODY, x + 84, 62, ui.t.muted, rows[0][1]);
     strlcpy(rows[0][0], "İşlemci", 96);
@@ -151,7 +152,7 @@ static void about(int x, int width)
     strlcpy(rows[3][0], "Disk", 96);
     snprintf(rows[3][1], 96, "%s", info.disk);
     strlcpy(rows[4][0], "Masaüstü", 96);
-    strlcpy(rows[4][1], "MiyabiLand (TTOS sürümü)", 96);
+    strlcpy(rows[4][1], TTOS_GUI_NAME, 96);
     strlcpy(rows[5][0], "Emeği geçenler", 96);
     strlcpy(rows[5][1], "Toprak Baykuşlar, Hakkı Demir", 96);
     for (int i = 0; i < 6; ++i) {
@@ -165,7 +166,7 @@ static void about(int x, int width)
 int main(int argc, char **argv)
 {
     static const char *const names[] = { "Görünüm", "Hesabım", "Kullanıcılar", "Hakkında" };
-    static const char *const icons[] = { "brush", "user", "face", "ttos" };
+    static const char *const icons[] = { "brush", "user", "face", "horizon" };
     (void)argc;
     (void)argv;
     SYS1(SYS_IDENTITY, &me);

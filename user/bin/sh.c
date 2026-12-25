@@ -1,4 +1,5 @@
 #include "../lib/tt.h"
+#include <ttos/version.h>
 
 enum { LINE = 512, HISTORY = 32, WORDS = 32 };
 
@@ -37,7 +38,7 @@ static void update_prompt(void)
     size_t length = strlen(home);
     SYS2(SYS_GETCWD, folder, sizeof(folder));
     bool inside = length > 1 && strncmp(folder, home, length) == 0 && (folder[length] == '/' || folder[length] == '\0');
-    snprintf(prompt, sizeof(prompt), "\033[1;32m%s@ttos\033[0m:\033[1;34m%s%s\033[0m%s ",
+    snprintf(prompt, sizeof(prompt), "\033[1;32m%s@" TTOS_HOSTNAME "\033[0m:\033[1;34m%s%s\033[0m%s ",
              me.uid == 0 ? "root" : me.name, inside ? "~" : "", inside ? folder + length : folder,
              me.uid == 0 ? "#" : "$");
 }
@@ -187,7 +188,7 @@ static void help(void)
         { "cp, mv, rm, mkdir, touch", "dosyalarla çalış" }, { "grep KELİME DOSYA", "dosyada ara" },
         { "ttpkg", "uygulama kur, kaldır, ara" }, { "sudo KOMUT", "komutu yönetici olarak çalıştır" },
         { "users, useradd, userdel", "kullanıcı hesapları" }, { "passwd", "parolanı değiştir" },
-        { "ps, kill, free, cpus", "sistemin durumu" }, { "ttfetch, credits", "TTOS hakkında" },
+        { "ps, kill, free, cpus", "sistemin durumu" }, { "hfetch, credits", TTOS_SHORT_NAME " hakkında" },
         { "poweroff, reboot, exit", "kapat, yeniden başlat, çık" },
     };
     for (size_t i = 0; i < ARRAY_SIZE(rows); ++i) {

@@ -236,7 +236,7 @@ void storage_init(void)
         }
     }
     if (mounted == NULL) {
-        kprintf("Storage: no TTOS disk, changes are lost at power off\n");
+        kprintf("Storage: no Horizon disk, changes are lost at power off\n");
     }
     saved_generation = vfs_generation();
     thread_create("storage-sync", sync_thread, NULL);

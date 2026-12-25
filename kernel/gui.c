@@ -6,6 +6,7 @@
 #include <ttos/process.h>
 #include <ttos/storage.h>
 #include <ttos/tty.h>
+#include <ttos/version.h>
 #include <ttos/vfs.h>
 
 #include "gui_internal.h"
@@ -170,7 +171,7 @@ static uint32_t wall_accent = 0x5ab4f0;
 /* >w< desenli piksel duvar kâğıdı: degrade üstünde -12 derece dönük simge döşemesi. */
 static void build_wallpaper(void)
 {
-    static const char *const motifs[] = { "face", "folder", "ttos", "terminal", "gear", "face", "owl",
+    static const char *const motifs[] = { "face", "folder", "horizon", "terminal", "gear", "face", "owl",
                                           "bag", "note", "snake", "chart", "clock" };
     enum { STEP = 84, PIXEL = 3, COS = 64104, SIN = 13626 };
     bool dark = gui.theme.dark != 0;
@@ -655,7 +656,7 @@ void gui_notify(const char *message)
 
 void gui_draw_logo(struct surface *s, int x, int y, int size, uint32_t color)
 {
-    gfx_glyph16(s, x, y, size * 100 / 16, OPAQUE(color), glyph_find("ttos"));
+    gfx_glyph16(s, x, y, size * 100 / 16, OPAQUE(color), glyph_find("horizon"));
 }
 
 void gui_draw_button(struct surface *s, struct rect r, const char *glyph, const char *label, bool accent)
@@ -1131,7 +1132,7 @@ static void run_setup(const struct request *r)
     mutex_lock(&gui_mutex);
     if (result == 0 && users_authenticate(r->text, r->secret, &user)) {
         start_session(&user);
-        gui_notify("TTOS'a hoş geldin!");
+        gui_notify(TTOS_SHORT_NAME "'a hoş geldin!");
     } else {
         if (result == TT_EPERM) {
             login_enter(MODE_WELCOME);

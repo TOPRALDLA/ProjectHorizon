@@ -4,7 +4,7 @@
 #include <ttos/abi.h>
 #include <ttos/lib.h>
 
-/* TTOS programlarının temel kitaplığı. */
+/* Horizon programlarının temel kitaplığı. */
 
 static inline int64_t syscall(int64_t number, uint64_t a, uint64_t b, uint64_t c, uint64_t d)
 {

@@ -3,9 +3,11 @@
 #include <ttos/memory.h>
 #include <ttos/multiboot.h>
 #include <ttos/platform.h>
+#include <ttos/process.h>
 #include <ttos/sched.h>
 #include <ttos/shell.h>
 #include <ttos/tty.h>
+#include <ttos/users.h>
 #include <ttos/version.h>
 
 enum { LOGO_LINES = 6, INFO_LINES = 20, INFO_SIZE = 160 };
@@ -15,22 +17,22 @@ struct logo {
     const char *lines[LOGO_LINES];
 };
 
-static const struct logo wide_logo = { 36, {
-    "████████╗████████╗ ██████╗ ███████╗",
-    "╚══██╔══╝╚══██╔══╝██╔═══██╗██╔════╝",
-    "   ██║      ██║   ██║   ██║███████╗",
-    "   ██║      ██║   ██║   ██║╚════██║",
-    "   ██║      ██║   ╚██████╔╝███████║",
-    "   ╚═╝      ╚═╝    ╚═════╝ ╚══════╝",
+static const struct logo wide_logo = { 55, {
+    "██╗  ██╗ ██████╗ ██████╗ ██╗███████╗ ██████╗ ███╗   ██╗",
+    "██║  ██║██╔═══██╗██╔══██╗██║╚══███╔╝██╔═══██╗████╗  ██║",
+    "███████║██║   ██║██████╔╝██║  ███╔╝ ██║   ██║██╔██╗ ██║",
+    "██╔══██║██║   ██║██╔══██╗██║ ███╔╝  ██║   ██║██║╚██╗██║",
+    "██║  ██║╚██████╔╝██║  ██║██║███████╗╚██████╔╝██║ ╚████║",
+    "╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝",
 } };
 
 static const struct logo narrow_logo = { 19, {
-    "████████╗████████╗",
-    "╚══██╔══╝╚══██╔══╝",
-    "   ██║      ██║   ",
-    "   ██║      ██║   ",
-    "   ██║      ██║   ",
-    "   ╚═╝      ╚═╝   ",
+    "      ███████      ",
+    "    ███████████    ",
+    "   █████████████   ",
+    "═══════════════════",
+    "   ═════════════   ",
+    "      ═══════      ",
 } };
 
 struct info {
@@ -77,11 +79,11 @@ static const char *hypervisor_name(void)
 static void collect(struct info *info, struct tty *tty)
 {
     char text[64];
-    add(info, "OS", "%s %s", TTOS_NAME, TTOS_VERSION);
     if (machine_info.product[0] != '\0') {
         add(info, "Host", "%s %s", machine_info.vendor, machine_info.product);
     }
-    add(info, "Kernel", "TTOS %s (%s)", TTOS_VERSION, TTOS_CODENAME);
+    add(info, "Kernel", "%s", TTOS_KERNEL_NAME);
+    add(info, "Version", "%s", TTOS_VERSION);
     add(info, "Arch", "x86_64");
     add(info, "Boot", "%s, %s", boot_info.loader,
         boot_info.efi_system_table != 0 ? "UEFI" : "BIOS");
@@ -89,7 +91,8 @@ static void collect(struct info *info, struct tty *tty)
     add(info, "Uptime", "%luh %lum %lus", seconds / 3600, seconds / 60 % 60, seconds % 60);
     add(info, "Terminal", "%s (%s keymap)", tty_name(tty), keyboard_layout());
     display_describe(text, sizeof(text));
-    add(info, "Display", "%s", text);
+    add(info, "Resolution", "%s", text);
+    add(info, "GUI", "%s", TTOS_GUI_NAME);
     add(info, "CPU", "%s", cpu_identity.brand);
     add(info, "CPUs", "%u/%u online @ %lu MHz", cpu_online_count, cpu_count,
         time_tsc_khz() / 1000);
@@ -105,16 +108,20 @@ static void collect(struct info *info, struct tty *tty)
     }
 }
 
-void ttfetch(struct tty *tty)
+void hfetch(struct tty *tty)
 {
     struct info *info = kzalloc(sizeof(*info));
     if (info == NULL) {
-        tty_printf(tty, "ttfetch: out of memory\n");
+        tty_printf(tty, "hfetch: out of memory\n");
         return;
     }
     collect(info, tty);
+    struct process *process = current_process();
+    struct tt_user user;
+    const char *name = process != NULL && users_find(process->uid, &user) ? user.name
+                     : process != NULL ? "root" : "kernel";
     unsigned int width = tty_columns(tty);
-    const struct logo *logo = width >= 96 ? &wide_logo : &narrow_logo;
+    const struct logo *logo = width >= 130 ? &wide_logo : &narrow_logo;
     int room = (int)(width - logo->width - 14);
     unsigned int lines = info->count + 4;
 
@@ -123,14 +130,14 @@ void ttfetch(struct tty *tty)
         if (i < LOGO_LINES) {
             tty_printf(tty, " \033[1;36m%s\033[0m ", logo->lines[i]);
         } else {
-            tty_printf(tty, " %*s", (int)logo->width, "");
+            tty_printf(tty, " %*s ", (int)logo->width, "");
         }
         if (i == 0) {
-            tty_printf(tty, "\033[1;36mttos\033[0m@\033[1;36m%s\033[0m", tty_name(tty));
+            tty_printf(tty, "\033[1;36m%s\033[0m@\033[1;36m%s\033[0m", name, TTOS_HOSTNAME);
         } else if (i == 1) {
             tty_printf(tty, "----------");
         } else if (i - 2 < info->count) {
-            tty_printf(tty, "\033[1;33m%-9s\033[0m %.*s", info->labels[i - 2], room,
+            tty_printf(tty, "\033[1;33m%-10s\033[0m %.*s", info->labels[i - 2], room,
                        info->values[i - 2]);
         } else {
             for (unsigned int color = 0; color < 8; ++color) {

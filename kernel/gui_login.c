@@ -158,7 +158,7 @@ static void draw_welcome(struct surface *s)
     char time[16], date[48];
     draw_backdrop(s, false, gui.theme.dark ? 70 : 50);
     gui_draw_logo(s, 24, 24, 32, 0xffffff);
-    gfx_text(s, FONT_TITLE, 66, 28, OPAQUE(0xffffff), "TTOS");
+    gfx_text(s, FONT_TITLE, 66, 28, OPAQUE(0xffffff), TTOS_SHORT_NAME);
     gui_clock_text(time, sizeof(time), date, sizeof(date));
     int slide = (256 - gui_animation(230)) * 27 / 256, y = gui.height / 2 - 110 - slide;
     gfx_text_center(s, FONT_CLOCK, (struct rect){ 0, y + 3, gui.width, 120 }, ALPHA(0, 90), time);
@@ -200,7 +200,7 @@ static void draw_sign_in(struct surface *s)
 static void draw_setup(struct surface *s)
 {
     static const char *const labels[] = { "Ad soyad", "Kullanıcı adı", "Parola", "Parola (tekrar)" };
-    static const char *const hints[] = { "Örnek: Toprak Baykuş", "küçük harf ve rakam", "en az 4 karakter",
+    static const char *const hints[] = { "Örnek: Toprak Baykuş", TTOS_DEFAULT_USER " (küçük harf ve rakam)", "en az 4 karakter",
                                          "aynı parolayı yaz" };
     const struct tt_theme *t = &gui.theme;
     struct rect card = card_rect();
@@ -209,7 +209,7 @@ static void draw_setup(struct surface *s)
     gfx_round(s, card, 18, ALPHA(t->surface, 240));
     gfx_border(s, card, 18, 1, ALPHA(0xffffff, 36));
     gui_draw_logo(s, card.x + 32, card.y + 24, 40, t->accent);
-    gfx_text(s, FONT_HEADING, card.x + 86, card.y + 18, OPAQUE(t->text), "TTOS'a hoş geldin");
+    gfx_text(s, FONT_HEADING, card.x + 86, card.y + 18, OPAQUE(t->text), TTOS_SHORT_NAME "'a hoş geldin");
     gfx_text(s, FONT_BODY, card.x + 88, card.y + 56, OPAQUE(t->muted), "İlk hesabını oluştur; yönetici olacak.");
     for (int i = 0; i < FIELD_COUNT; ++i) {
         struct rect r = field_rect(i);
@@ -264,8 +264,9 @@ static void submit_setup(void)
     }
     gui.error[0] = '\0';
     if (name[0] == '\0') {
-        login_failed("Kullanıcı adı boş olamaz");
-    } else if (strlen(secret) < 4) {
+        name = TTOS_DEFAULT_USER;
+    }
+    if (strlen(secret) < 4) {
         login_failed("Parola en az 4 karakter olmalı");
     } else if (strcmp(secret, fields[FIELD_REPEAT].text) != 0) {
         login_failed("Parolalar aynı değil");

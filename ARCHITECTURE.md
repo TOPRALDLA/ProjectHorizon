@@ -2,7 +2,7 @@
 
 ## Scope
 
-TTOS is a monolithic x86_64 kernel. Applications run in ring 3 in separate
+Project Horizon is one integrated system built around the Horizon Kernel, a monolithic x86_64 kernel. Applications run in ring 3 in separate
 address spaces. The desktop compositor and a recovery shell run in the kernel.
 See [docs/USERSPACE.md](docs/USERSPACE.md).
 
@@ -20,7 +20,7 @@ calls `kernel_main` on a 32 KiB stack. The kernel then initializes, in order:
 5. Interrupts are enabled; tick delivery is checked through the PIC and then
    through the I/O APIC
 6. Scheduler, remaining processors, and keyboard
-7. An init thread unpacks the initial files, mounts the TTOS disk if present,
+7. An init thread unpacks the initial files, mounts the Horizon disk if present,
    and starts the mouse, the desktop, and one login program per terminal
 
 ## Interrupts

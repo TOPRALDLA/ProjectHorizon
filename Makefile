@@ -6,14 +6,14 @@ CC := $(shell command -v $(CROSS)gcc 2>/dev/null || echo gcc)
 endif
 NODE ?= node
 BUILD := build
-KERNEL := $(BUILD)/ttos.elf
-ISO := $(BUILD)/ttos.iso
+KERNEL := $(BUILD)/horizon.elf
+ISO := $(BUILD)/horizon.iso
 
 SOURCES := $(wildcard kernel/*.c lib/*.c kernel/arch/x86_64/*.c kernel/arch/x86_64/*.S)
 OBJECTS := $(patsubst %,$(BUILD)/obj/%.o,$(SOURCES))
 
 COMMON_FLAGS := -m64 -ffreestanding -fno-pie -fno-stack-protector -mno-red-zone \
-                -fcf-protection=none
+                -fcf-protection=none -ffile-prefix-map=$(CURDIR)=.
 CFLAGS := $(COMMON_FLAGS) -std=c11 -Wall -Wextra -Werror -O2 -g \
           -mgeneral-regs-only -fno-omit-frame-pointer -fno-tree-loop-distribute-patterns \
           -fno-asynchronous-unwind-tables -Wa,--noexecstack -Iinclude
@@ -65,7 +65,7 @@ $(INITRD): $(USER_PROGRAMS) scripts/mkinitrd.sh $(wildcard assets/* user/share/*
 
 .SECONDARY:
 
-$(ISO): $(KERNEL) $(INITRD) boot/grub/grub.cfg scripts/mkiso.sh
+$(ISO): $(KERNEL) $(INITRD) boot/grub/grub.cfg scripts/mkiso.sh include/ttos/version.h
 	sh scripts/mkiso.sh
 
 iso: $(ISO)

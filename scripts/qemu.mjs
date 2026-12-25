@@ -6,11 +6,13 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+/* HORIZON_* is preferred; the former TTOS_* names still work. */
+const setting = name => process.env[`HORIZON_${name}`] ?? process.env[`TTOS_${name}`];
 const mode = process.argv[2] ?? 'run';
 if (!['run', 'run-serial', 'debug', 'test'].includes(mode)) {
   throw new Error('Expected run, run-serial, debug, or test');
 }
-if (!existsSync('build/ttos.iso')) throw new Error('Build the ISO with make iso first.');
+if (!existsSync('build/horizon.iso')) throw new Error('Build the ISO with make iso first.');
 
 const firmwarePairs = [
   ['/usr/share/OVMF/OVMF_CODE_4M.fd', '/usr/share/OVMF/OVMF_VARS_4M.fd'],
@@ -22,15 +24,15 @@ const code = process.env.OVMF_CODE ?? pair?.[0];
 const vars = process.env.OVMF_VARS ?? pair?.[1];
 
 let kvm = false;
-if (process.env.TTOS_ACCEL !== 'tcg') {
+if (setting('ACCEL') !== 'tcg') {
   try {
     accessSync('/dev/kvm', constants.R_OK | constants.W_OK);
     kvm = true;
   } catch { /* Fall back to software emulation. */ }
 }
-const cpus = process.env.TTOS_CPUS ?? '4';
+const cpus = setting('CPUS') ?? '4';
 
-/* A blank sparse image; TTOS formats it only when the user asks for it. */
+/* A blank sparse image; Horizon formats it only when the user asks for it. */
 function createDisk(path) {
   if (existsSync(path)) return;
   writeFileSync(path, '');
@@ -38,11 +40,11 @@ function createDisk(path) {
 }
 
 function startQemu({ smp = cpus, bios = false, disk, extra = [], stdio = 'inherit' }) {
-  const temporary = mkdtempSync(join(tmpdir(), 'ttos-'));
+  const temporary = mkdtempSync(join(tmpdir(), 'horizon-'));
   const args = [
-    '-machine', 'q35', '-m', process.env.TTOS_MEMORY ?? '512M', '-smp', String(smp),
+    '-machine', 'q35', '-m', setting('MEMORY') ?? '512M', '-smp', String(smp),
     ...(kvm ? ['-accel', 'kvm', '-cpu', 'host'] : ['-accel', 'tcg', '-cpu', 'max']),
-    '-cdrom', 'build/ttos.iso', '-boot', 'd', '-serial', 'stdio', '-no-reboot',
+    '-cdrom', 'build/horizon.iso', '-boot', 'd', '-serial', 'stdio', '-no-reboot',
     '-rtc', 'base=localtime',
     ...(disk ? ['-drive', `file=${disk},format=raw,if=none,id=disk`, '-device', 'ide-hd,drive=disk,bus=ide.1'] : []),
   ];
@@ -62,7 +64,7 @@ function startQemu({ smp = cpus, bios = false, disk, extra = [], stdio = 'inheri
 }
 
 const banner = [
-  'TopraksThingsOS', 'TTOS Kernel', 'Architecture: x86_64',
+  'Project Horizon', 'Horizon Kernel', 'Architecture: x86_64',
   'Boot protocol: Multiboot2', 'Kernel initialized successfully.',
 ].join('\n') + '\n';
 const booted = smp => [
@@ -75,14 +77,14 @@ const healthy = ['selftest', 'Self-test: 6 run, 0 failed'];
 /* Steps: a string is awaited on serial, { send } is typed into the serial shell. */
 const checks = smp => [
   ...booted(smp), { send: healthy[0] }, healthy[1],
-  { send: 'ttfetch' }, `${smp}/${smp} online`, { send: 'credits' }, 'Hakkı Demir',
+  { send: 'hfetch' }, 'Horizon Kernel', 'MiyabiLand', `${smp}/${smp} online`, { send: 'credits' }, 'Hakkı Demir',
   { send: 'poweroff' }, { exit: true },
 ];
 /* sendkey names for the Turkish Q layout. */
 const keysOf = text => [...text].map(c => ({ ' ': 'spc', i: 'apostrophe' })[c] ?? c);
-const session = [
-  'TopraksThingsOS', 'Kullanıcı adı:', { send: 'toprak' }, 'Parola:', { send: '1234' },
-  'Hoş geldin', 'toprak@ttos:~$',
+const session = name => [
+  'Project Horizon', 'Kullanıcı adı:', { send: name }, 'Parola:', { send: '1234' },
+  'Hoş geldin', `${name}@horizon:~$`, { send: 'hfetch' }, `${name}@horizon`, 'Horizon Kernel', 'MiyabiLand',
 ];
 const scenarios = [
   {
@@ -90,14 +92,14 @@ const scenarios = [
     steps: [
       ...booted(4), { pause: 1000 },
       { keys: ['Toprak', 'toprak', '1234', '1234'].flatMap(t => [...keysOf(t.toLowerCase()), 'tab']) },
-      { keys: ['spc', 'ret'] }, 'MiyabiDM: toprak signed in', ...session,
+      { keys: ['spc', 'ret'] }, 'MiyabiDM: toprak signed in', ...session('toprak'),
       { send: 'usertest' }, 'User test: 25 run, 0 failed',
       { send: 'ttpkg install baykus' }, 'yönetici izni gerekir',
       { send: 'sudo ttpkg install baykus' }, 'parola:', { send: '1234' }, 'kuruldu',
       { send: 'echo kalici > not; poweroff' }, { exit: true },
     ],
     again: [
-      ...booted(4), ...session, { send: 'cat not' }, 'kalici',
+      ...booted(4), ...session('toprak'), { send: 'cat not' }, 'kalici',
       { send: 'baykus uhu' }, '< uhu >', { send: 'cat /etc/users' }, 'erişim izni yok',
       { send: 'sudo ttpkg remove baykus' }, 'parola:', { send: '1234' }, 'kaldırıldı',
       { send: 'baykus' }, 'komut bulunamadı', { send: 'poweroff' }, { exit: true },
@@ -106,8 +108,8 @@ const scenarios = [
   {
     name: 'Text mode, first account', smp: 2, bios: true, menu: 1,
     steps: [
-      ...booted(2), "Enter'a bas", { send: '' }, 'Ad soyad:', { send: 'Toprak' }, 'Kullanıcı adı:', { send: 'toprak' },
-      'Parola:', { send: '1234' }, 'tekrar', { send: '1234' }, ...session,
+      ...booted(2), "Enter'a bas", { send: '' }, 'Ad soyad:', { send: 'Toprak' }, 'Kullanıcı adı [user]:', { send: '' },
+      'Parola:', { send: '1234' }, 'tekrar', { send: '1234' }, ...session('user'),
       { send: 'sudo whoami' }, 'parola:', { send: 'yanlis' }, 'Parola yanlış', { send: 'usertest' },
       'User test: 25 run, 0 failed',
     ],
@@ -141,7 +143,7 @@ function sendKeys(monitor, keys, interval, done = () => {}) {
 
 async function runScenario(scenario) {
   if (!scenario.disk) return runBoot(scenario);
-  const folder = mkdtempSync(join(tmpdir(), 'ttos-disk-'));
+  const folder = mkdtempSync(join(tmpdir(), 'horizon-disk-'));
   const disk = join(folder, 'disk.img');
   createDisk(disk);
   try {
@@ -156,7 +158,7 @@ function runBoot({ name, smp, bios, disk, menu = 0, steps }) {
   return new Promise(resolve => {
     const { child, monitor } = startQemu({
       smp, bios, disk, stdio: ['pipe', 'pipe', 'inherit'],
-      extra: ['-smbios', `type=1,serial=ttos-entry-${menu}`, '-display', 'none', '-monitor', 'unix:@MONITOR@,server,nowait'],
+      extra: ['-smbios', `type=1,serial=horizon-entry-${menu}`, '-display', 'none', '-monitor', 'unix:@MONITOR@,server,nowait'],
     });
     let output = '', partial = '', position = 0, step = 0, finished = false, paused = false;
     const finish = passed => {
@@ -211,7 +213,7 @@ function runBoot({ name, smp, bios, disk, menu = 0, steps }) {
 
 if (mode === 'test') {
   console.log(`Running ${scenarios.length} boot scenarios with ${kvm ? 'KVM' : 'software emulation'}`);
-  const width = Number(process.env.TTOS_TEST_JOBS ?? 3);
+  const width = Number(setting('TEST_JOBS') ?? 3);
   const queue = [...scenarios], results = [];
   await Promise.all(Array.from({ length: width }, async () => {
     while (queue.length) results.push(await runScenario(queue.shift()));
@@ -221,7 +223,7 @@ if (mode === 'test') {
 } else {
   const extra = mode === 'run' ? [] : ['-display', 'none', '-monitor', 'none'];
   if (mode === 'debug') extra.push('-S', '-s');
-  const disk = process.env.TTOS_DISK ?? 'build/disk.img';
+  const disk = setting('DISK') ?? 'build/disk.img';
   createDisk(disk);
   const { child } = startQemu({ extra, disk });
   child.on('error', error => { console.error(error.message); process.exitCode = 1; });

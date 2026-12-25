@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const file = readFileSync(process.argv[2] ?? 'build/ttos.elf');
+const file = readFileSync(process.argv[2] ?? 'build/horizon.elf');
 assert.equal(file.subarray(0, 4).toString('hex'), '7f454c46', 'ELF magic');
 assert.equal(file[4], 2, 'ELF64');
 assert.equal(file[5], 1, 'little-endian ELF');

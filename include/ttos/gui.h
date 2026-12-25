@@ -7,7 +7,7 @@
 
 struct process;
 
-/* MiyabiLand'in TTOS sürümü: pencere yöneticisi, masaüstü ve MiyabiDM ekranları. */
+/* MiyabiLand'in Horizon sürümü: pencere yöneticisi, masaüstü ve MiyabiDM ekranları. */
 
 bool gui_start(void);
 bool gui_visible(void);

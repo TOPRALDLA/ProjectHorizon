@@ -30,7 +30,7 @@ stack. Interrupts stay disabled until `iretq`.
 stops the other CPUs with an NMI, and halts. A breakpoint is the exception: it
 is reported and execution continues. Test this with `crash null`,
 `crash opcode`, and `selftest`. Resolve addresses with
-`addr2line -e build/ttos.elf ADDRESS`.
+`addr2line -e build/horizon.elf ADDRESS`.
 
 ## Device IRQs
 

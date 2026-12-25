@@ -40,11 +40,11 @@ static void command_help(struct shell *shell, int count, char **arguments)
     }
 }
 
-static void command_ttfetch(struct shell *shell, int count, char **arguments)
+static void command_hfetch(struct shell *shell, int count, char **arguments)
 {
     (void)count;
     (void)arguments;
-    ttfetch(shell->tty);
+    hfetch(shell->tty);
 }
 
 static void command_credits(struct shell *shell, int count, char **arguments)
@@ -73,7 +73,7 @@ static void command_uname(struct shell *shell, int count, char **arguments)
 {
     (void)count;
     (void)arguments;
-    tty_printf(shell->tty, "TTOS %s x86_64 (%s)\n", TTOS_VERSION, TTOS_CODENAME);
+    tty_printf(shell->tty, "%s %s x86_64 (%s)\n", TTOS_KERNEL_NAME, TTOS_VERSION, TTOS_CODENAME);
 }
 
 static void command_cpus(struct shell *shell, int count, char **arguments)
@@ -235,8 +235,8 @@ static void command_poweroff(struct shell *shell, int count, char **arguments)
 
 static const struct command commands[] = {
     { "help", "list commands", command_help },
-    { "ttfetch", "show system information", command_ttfetch },
-    { "credits", "show the people behind TTOS", command_credits },
+    { "hfetch", "show system information", command_hfetch },
+    { "credits", "show the people behind Project Horizon", command_credits },
     { "cpus", "show processors and their load", command_cpus },
     { "bench", "compare one CPU with all CPUs", command_bench },
     { "ps", "list kernel threads", command_ps },
@@ -271,8 +271,8 @@ static void redraw(struct shell *shell)
 {
     char text[LINE_SIZE * 3 + 1];
     encode_line(shell->line, shell->length, text);
-    tty_printf(shell->tty, "\r\033[1;32mttos\033[0m:\033[1;34m%s\033[0m> %s\033[K",
-               tty_name(shell->tty), text);
+    tty_printf(shell->tty, "\r\033[1;32m%s\033[0m:\033[1;34m%s\033[0m> %s\033[K",
+               TTOS_HOSTNAME, tty_name(shell->tty), text);
     if (shell->cursor < shell->length) {
         tty_printf(shell->tty, "\033[%zuD", shell->length - shell->cursor);
     }
@@ -461,7 +461,7 @@ void shell_thread(void *argument)
         return;
     }
     shell->tty = argument;
-    tty_printf(shell->tty, "\n\033[1;36m%s\033[0m %s %s\nType 'help' or 'ttfetch' to begin.\n\n",
+    tty_printf(shell->tty, "\n\033[1;36m%s\033[0m %s %s\nType 'help' or 'hfetch' to begin.\n\n",
                TTOS_NAME, TTOS_VERSION, tty_name(shell->tty));
     for (;;) {
         read_line(shell);

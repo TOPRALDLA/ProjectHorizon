@@ -139,16 +139,16 @@ _Noreturn void kernel_main(uint32_t magic, uintptr_t boot_information)
 {
     serial_init();
     if (magic != 0x36d76289 || boot_information == 0) {
-        serial_write("TTOS: invalid Multiboot2 handoff\n");
+        serial_write(TTOS_KERNEL_NAME ": invalid Multiboot2 handoff\n");
         cpu_halt();
     }
-    serial_write("TopraksThingsOS\n");
-    serial_write("TTOS Kernel\n");
+    serial_write(TTOS_NAME "\n");
+    serial_write(TTOS_KERNEL_NAME "\n");
     serial_write("Architecture: x86_64\n");
     serial_write("Boot protocol: Multiboot2\n");
     serial_write("Kernel initialized successfully.\n");
 
-    kprintf("TTOS %s (%s)\n", TTOS_VERSION, TTOS_CODENAME);
+    kprintf("%s %s (%s)\n", TTOS_KERNEL_NAME, TTOS_VERSION, TTOS_CODENAME);
     init_descriptors();
     multiboot_parse(boot_information);
     cpu_identify();

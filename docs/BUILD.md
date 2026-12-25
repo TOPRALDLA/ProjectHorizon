@@ -17,9 +17,9 @@ command line to choose another compiler, and clean the build when changing it.
 
 | Command | Result |
 | --- | --- |
-| `make` | Build `build/ttos.elf` |
+| `make` | Build `build/horizon.elf` |
 | `make check-elf` | Check ELF architecture, load segments, entry, and Multiboot2 header |
-| `make iso` | Validate with GRUB and build `build/ttos.iso` |
+| `make iso` | Validate with GRUB and build `build/horizon.iso` (volume label `HORIZON`) |
 | `make boot-test` | Run all QEMU boot scenarios |
 | `make test` | Run the ELF check and the boot scenarios |
 | `make run` | Run QEMU in a window, with the serial terminal on standard output |
@@ -29,11 +29,12 @@ command line to choose another compiler, and clean the build when changing it.
 
 ## Environment variables
 
-- `TTOS_CPUS`: number of CPUs for `make run` (default 4)
-- `TTOS_MEMORY`: QEMU memory size (default 512M)
-- `TTOS_DISK`: disk image for `make run` (default `build/disk.img`)
-- `TTOS_ACCEL=tcg`: use software emulation even when KVM is available
-- `TTOS_TEST_JOBS`: boot scenarios to run at the same time (default 3)
+- `HORIZON_CPUS`: number of CPUs for `make run` (default 4)
+- `HORIZON_MEMORY`: QEMU memory size (default 512M)
+- `HORIZON_DISK`: disk image for `make run` (default `build/disk.img`)
+- `HORIZON_ACCEL=tcg`: use software emulation even when KVM is available
+- `HORIZON_TEST_JOBS`: boot scenarios to run at the same time (default 3)
+  The former `TTOS_*` names of these variables still work.
 - `QEMU_BIN`, `OVMF_CODE`, `OVMF_VARS`: override the emulator and firmware
 - `GRUB_FILE`, `GRUB_MKRESCUE`, `GRUB_EFI_DIR`: override GRUB. Setting
   `GRUB_EFI_DIR` builds a UEFI-only image from that module directory.
